@@ -1,0 +1,10 @@
+Scale,Algorithm,Avg_Runtime,Feasibility_Rate
+large,E-NSGA-II,165.698,1.0
+large,MOPSO,14.764,0.0
+large,NSGA-II,53.79,0.6
+medium,E-NSGA-II,34.382,1.0
+medium,MOPSO,2.7600000000000002,0.2
+medium,NSGA-II,15.495999999999999,0.8
+small,E-NSGA-II,7.116,1.0
+small,MOPSO,0.442,0.6
+small,NSGA-II,1.616,0.8
