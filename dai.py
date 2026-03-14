@@ -11,6 +11,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D  # noqa: F401
 from matplotlib.patches import FancyArrowPatch
+from matplotlib.lines import Line2D
+import matplotlib.patheffects as pe
 from typing import List, Tuple, Dict, Any, Optional
 import time
 import random
@@ -23,19 +25,19 @@ import matplotlib.pyplot as plt
 def set_academic_style():
     plt.rcParams.update({
         "font.family": "serif",
-        "font.serif": ["Times New Roman"],  # 学术论文标配字体
-        "mathtext.fontset": "stix",         # 公式字体风格
+        "font.serif": ["Times New Roman"],  # Translated English comment
+        "mathtext.fontset": "stix",  # Translated English comment
         "font.size": 12,
         "axes.labelsize": 14,
         "axes.titlesize": 16,
         "xtick.labelsize": 12,
         "ytick.labelsize": 12,
         "legend.fontsize": 11,
-        "figure.dpi": 300,                  # 高分辨率，防止模糊
+        "figure.dpi": 300,  # Translated English comment
         "savefig.dpi": 300,
         "lines.linewidth": 1.5,
-        "axes.grid": True,                  # 开启网格
-        "grid.alpha": 0.3,                  # 网格透明度
+        "axes.grid": True,  # Translated English comment
+        "grid.alpha": 0.3,  # Translated English comment
         "grid.linestyle": "--",
     })
 
@@ -82,7 +84,7 @@ class Algorithm(Enum):
     E_NSGA_II = "E-NSGA-II"
     NSGA_II = "NSGA-II"
     MOPSO = "MOPSO"
-    EPSILON_MOEA = "ε-MOEA"
+    EPSILON_MOEA = "EPSILON-MOEA"
 
 
 # ==================== Instance Generator ====================
@@ -99,7 +101,7 @@ class InstanceGenerator:
             n_rendezvous = random.randint(2, 3)
             radius = random.uniform(0.5, 2.0)
             time_window_width = random.uniform(30, 60)
-        elif scale == "medium":  # <--- 新增规模
+        elif scale == "medium":  # Translated English comment
             n_customers = random.randint(25, 40)
             n_restaurants = random.randint(6, 8)
             n_rendezvous = random.randint(3, 5)
@@ -293,7 +295,7 @@ class Chromosome:
         """Decode chromosome to calculate objectives (Strict Feasibility Logic)"""
         nodes = self.instance.nodes
 
-        # ---------- 1) 解析无人机路径 ----------
+        # Translated English comment
         uav_routes: List[List[int]] = []
         current: List[int] = []
         for nid in self.uav_sequence:
@@ -306,7 +308,7 @@ class Chromosome:
         if current:
             uav_routes.append(current)
 
-        # ---------- 2) 计算无人机指标 & 续航约束 ----------
+        # Translated English comment
         total_uav_distance = 0.0
         total_uav_time = 0.0
         total_uav_emissions = 0.0
@@ -350,17 +352,17 @@ class Chromosome:
 
             route_time += back_time
 
-            # 【硬约束1】无人机续航
+            # Translated English comment
             if route_time > self.instance.uav_endurance:
                 endurance_violation += (route_time - self.instance.uav_endurance)
 
-        # ---------- 3) 计算骑手指标 & 时间窗/载重约束 (关键修改) ----------
+        # Translated English comment
         total_rider_distance = 0.0
         total_rider_time = 0.0
         total_rider_emissions = 0.0
         max_completion_time = 0.0
         
-        # 新增：违规累积变量
+        # Translated English comment
         time_window_violations = 0.0
         capacity_violations = 0.0 
         
@@ -370,7 +372,7 @@ class Chromosome:
             if not route:
                 continue
 
-            # 找起点 (Rendezvous)
+            # Translated English comment
             start_rendezvous = None
             for t, rid in self.rider_assignment.items():
                 if rid == rider_id:
@@ -395,7 +397,7 @@ class Chromosome:
 
                 current_time += travel_time
 
-                # 【关键点1】累计时间窗违规
+                # Translated English comment
                 if current_time > node.time_window[1]:
                     time_window_violations += (current_time - node.time_window[1])
 
@@ -405,13 +407,13 @@ class Chromosome:
                 current_load += node.demand
                 prev = node
             
-            # 【关键点2】累计载重违规
+            # Translated English comment
             if current_load > self.instance.rider_capacity:
                 capacity_violations += (current_load - self.instance.rider_capacity)
 
             max_completion_time = max(max_completion_time, current_time)
 
-        # ---------- 4) 目标函数 ----------
+        # Translated English comment
         uav_cost = total_uav_distance * self.instance.uav_cost_per_km
         rider_cost = total_rider_distance * self.instance.rider_cost_per_km
         fixed_uav_cost = uav_used_count * self.instance.uav_fixed_cost
@@ -420,7 +422,7 @@ class Chromosome:
 
         makespan = max(total_uav_time, max_completion_time)
         total_emissions = total_uav_emissions + total_rider_emissions
-        # 既然违规已经算进硬约束了，这里的 penalty 可以保留作为参考，或者设为0，不影响排序
+        # Translated English comment
         service_penalty = time_window_violations * 10.0 
 
         self.objectives = [total_cost, makespan, total_emissions, service_penalty]
@@ -545,7 +547,7 @@ class ENSGAII:
         self.ls_prob = 0.05
     def initialize_population(self):
         self.population = []
-        n_greedy = int(self.pop_size * 0.1)
+        n_greedy = int(self.pop_size * 0.1)#0.3
 
         for _ in range(n_greedy):
             chrom = Chromosome(self.instance)
@@ -908,7 +910,7 @@ class ENSGAII:
             return
 
         # swap
-        if random.random() < 0.25:
+        if random.random() < 0.25:#0.1
             pos = []
             for i, rr in enumerate(rest_routes):
                 for j in range(len(rr)):
@@ -918,7 +920,7 @@ class ENSGAII:
                 rest_routes[a][b], rest_routes[c][d] = rest_routes[c][d], rest_routes[a][b]
 
         # relocate
-        if len(rest_routes) >= 2 and random.random() < 0.15:
+        if len(rest_routes) >= 2 and random.random() < 0.15:#0.05
             src, dst = random.sample(range(len(rest_routes)), 2)
             if rest_routes[src]:
                 idx = random.randrange(len(rest_routes[src]))
@@ -930,7 +932,7 @@ class ENSGAII:
         chrom.uav_sequence = rebuild(rest_routes)
 
         # transfer remap
-        if random.random() < 0.20 :
+        if random.random() < 0.2 :#0.05
             restaurants = list(chrom.transfer_mapping.keys())
             rendezvous = [n.node_id for n in nodes.values() if n.node_type == "rendezvous"]
             if restaurants and rendezvous:
@@ -939,7 +941,7 @@ class ENSGAII:
                 chrom.uav_sequence = rebuild(rest_routes)
 
         # rider swap
-        if chrom.rider_routes and random.random() < 0.2:
+        if chrom.rider_routes and random.random() < 0.2:#0.1
             idx = random.randint(0, len(chrom.rider_routes) - 1)
             rid, route = chrom.rider_routes[idx]
             if len(route) > 1:
@@ -1044,8 +1046,8 @@ class ENSGAII:
                     self.mutation(c1)
                     self.mutation(c2)
                     # =================================================
-                    # 修改核心：将局部搜索改为“象征性开启”
-                    # 策略：只在最后 5% 的代数，且只有 5% 的概率触发
+                    # Translated English comment
+                    # Translated English comment
                     # =================================================
                     if self.enable_local_search and gen > self.max_gen * self.ls_start_gen_ratio and random.random() < self.ls_prob:
                         self.local_search(c1)
@@ -1503,21 +1505,21 @@ class ExperimentRunner:
         print("\n" + "=" * 60)
         print("Running Convergence Experiment (Figure 1 + IGD/Spread/NNS)")
         print("=" * 60)
-        # ========== 核心修改：固定随机种子 ==========
-        # 选一个你喜欢的数字，比如 42。
-        # 这样每次运行生成的地图、客户位置、需求量都一模一样！
+        # Translated English comment
+        # Translated English comment
+        # Translated English comment
         random.seed(42)
         np.random.seed(42)
 
         generator = InstanceGenerator()
         instance = generator.generate_instance("large", 7)  # Instance l-07
-        # ========== 修改开始：应用调参后的最佳配置 ==========
-        # E-NSGA-II 使用黄金参数: Pop=100, Gen=350, LS=False
+        # Translated English comment
+        # Translated English comment
         e_nsgaii = ENSGAII(instance, pop_size=120, max_gen=300)
-        e_nsgaii.enable_local_search = False  # 显式开启本地搜索
+        e_nsgaii.enable_local_search = False  # Translated English comment
         algorithms = {
-            Algorithm.E_NSGA_II: e_nsgaii   ,#尝试一下100的种群数量
-            Algorithm.NSGA_II: NSGAII(instance, pop_size=120, max_gen=300),#保持和ENSGA-II一致
+            Algorithm.E_NSGA_II: e_nsgaii   ,  # Translated English comment
+            Algorithm.NSGA_II: NSGAII(instance, pop_size=120, max_gen=300),  # Translated English comment
             Algorithm.MOPSO: MOPSO(instance, pop_size=120, max_gen=300),
         }
 
@@ -1716,13 +1718,13 @@ class ExperimentRunner:
         with open(filename, "r") as f:
             raw_data = json.load(f)
         self.scaling_data=raw_data
-        # 还原数据结构：把 String Key 转回 Enum Key
+        # Translated English comment
         self.runtime_data = {}
         for scale, alg_dict in raw_data.items():
             self.runtime_data[scale] = {}
             for alg_str, data in alg_dict.items():
-                # 通过 value 找到对应的 Algorithm Enum
-                # 假设 alg_str 是 "E-NSGA-II"
+                # Translated English comment
+                # Translated English comment
                 found_alg = None
                 for alg in Algorithm:
                     if alg.value == alg_str:
@@ -1776,251 +1778,576 @@ class ExperimentRunner:
         norm = (objs - ideal) / rng
         d = np.linalg.norm(norm, axis=1)
         return feas[int(np.argmin(d))]
-
-    def _plot_nodes(self, ax, instance: Instance, show_labels: bool = True):
+    def _plot_nodes(self, ax, instance: Instance, show_labels: bool = True, route_view: str = "all"):
+        """
+        route_view: 'all' (show all), 'uav' (fade customers), 'rider' (fade restaurants and depot)
+        """
         nodes = instance.nodes
         depot = [n for n in nodes.values() if n.node_type == "depot"]
         restaurants = [n for n in nodes.values() if n.node_type == "restaurant"]
         customers = [n for n in nodes.values() if n.node_type == "customer"]
         rendezvous = [n for n in nodes.values() if n.node_type == "rendezvous"]
+        rendezvous_display: Dict[int, Tuple[float, float]] = {}
+
+        # Keep anti-overlap logic for rendezvous close to depot.
+        if depot:
+            d0 = depot[0]
+            near_threshold_sq = 0.16 ** 2
+            offset_mag = 0.10
+            n_rdv = max(1, len(rendezvous))
+            for idx, n in enumerate(rendezvous):
+                dx = n.x - d0.x
+                dy = n.y - d0.y
+                dist_sq = dx * dx + dy * dy
+                if dist_sq < near_threshold_sq:
+                    base_angle = np.arctan2(dy, dx) if dist_sq > 1e-10 else (2.0 * np.pi * idx / n_rdv)
+                    angle = base_angle + 0.60
+                    rendezvous_display[n.node_id] = (
+                        n.x + offset_mag * float(np.cos(angle)),
+                        n.y + offset_mag * float(np.sin(angle)),
+                    )
+                else:
+                    rendezvous_display[n.node_id] = (n.x, n.y)
+        else:
+            for n in rendezvous:
+                rendezvous_display[n.node_id] = (n.x, n.y)
+
+        # Keep label offset logic.
+        label_offsets = [
+            (0.085, 0.070), (0.090, -0.075), (-0.095, 0.075), (-0.095, -0.075),
+            (0.110, 0.000), (-0.110, 0.000), (0.000, 0.095), (0.000, -0.095),
+        ]
+        placed_labels: List[Tuple[float, float]] = []
+
+        def place_label(
+            x: float,
+            y: float,
+            text: str,
+            color: str,
+            fontsize: int = 9,
+            bold: bool = True,
+            offset_shift: int = 0,
+            alpha: float = 1.0,
+        ):
+            min_sep_sq = 0.026
+            for step in range(len(label_offsets)):
+                dx, dy = label_offsets[(step + offset_shift) % len(label_offsets)]
+                tx, ty = x + dx, y + dy
+                if all((tx - px) ** 2 + (ty - py) ** 2 >= min_sep_sq for px, py in placed_labels):
+                    ha = "left" if dx > 1e-9 else ("right" if dx < -1e-9 else "center")
+                    va = "bottom" if dy > 1e-9 else ("top" if dy < -1e-9 else "center")
+                    txt = ax.text(
+                        tx,
+                        ty,
+                        text,
+                        fontsize=fontsize,
+                        fontweight="bold" if bold else "normal",
+                        color=color,
+                        ha=ha,
+                        va=va,
+                        alpha=alpha,
+                    )
+                    txt.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white", alpha=alpha)])
+                    placed_labels.append((tx, ty))
+                    return
+            dx, dy = label_offsets[offset_shift % len(label_offsets)]
+            tx, ty = x + dx, y + dy
+            ha = "left" if dx > 1e-9 else ("right" if dx < -1e-9 else "center")
+            va = "bottom" if dy > 1e-9 else ("top" if dy < -1e-9 else "center")
+            txt = ax.text(
+                tx,
+                ty,
+                text,
+                fontsize=fontsize,
+                fontweight="bold" if bold else "normal",
+                color=color,
+                ha=ha,
+                va=va,
+                alpha=alpha,
+            )
+            txt.set_path_effects([pe.withStroke(linewidth=2.0, foreground="white", alpha=alpha)])
+            placed_labels.append((tx, ty))
+
+        # Dynamic alpha (focus view) + academic palette.
+        alpha_depot = 0.15 if route_view == "rider" else 1.0
+        alpha_rest = 0.15 if route_view == "rider" else 0.95
+        alpha_cust = 0.15 if route_view == "uav" else 0.85
+        alpha_rdv = 1.0  # Rendezvous is always the key anchor.
 
         if depot:
-            ax.scatter([depot[0].x], [depot[0].y], marker="*", s=220, label="Depot")
-            if show_labels:
-                ax.text(depot[0].x, depot[0].y, f" D{depot[0].node_id}", fontsize=9, va="bottom")
+            ax.scatter(
+                [depot[0].x],
+                [depot[0].y],
+                marker="*",
+                s=350,
+                color="#B22222",
+                edgecolors="black",
+                linewidths=0.8,
+                zorder=5,
+                alpha=alpha_depot,
+                label="Depot",
+            )
+            if show_labels and alpha_depot > 0.5:
+                place_label(depot[0].x, depot[0].y, "D0", "#8B0000", fontsize=10, offset_shift=7)
 
         if restaurants:
-            ax.scatter([n.x for n in restaurants], [n.y for n in restaurants], marker="s", s=60, label="Restaurant")
-            if show_labels:
-                for n in restaurants:
-                    ax.text(n.x, n.y, f" R{n.node_id}", fontsize=8, va="bottom")
-
-        if customers:
-            ax.scatter([n.x for n in customers], [n.y for n in customers], marker="o", s=35, label="Customer", alpha=0.9)
-            if show_labels:
-                for n in customers:
-                    ax.text(n.x, n.y, f" C{n.node_id}", fontsize=7, va="bottom", alpha=0.9)
+            ax.scatter(
+                [n.x for n in restaurants],
+                [n.y for n in restaurants],
+                marker="s",
+                s=80,
+                color="#D55E00",
+                edgecolors="black",
+                linewidths=0.6,
+                zorder=4,
+                alpha=alpha_rest,
+                label="Restaurant",
+            )
+            if show_labels and alpha_rest > 0.5:
+                for idx, n in enumerate(restaurants):
+                    place_label(n.x, n.y, f"R{n.node_id}", "#8B4500", fontsize=8, offset_shift=idx)
 
         if rendezvous:
-            ax.scatter([n.x for n in rendezvous], [n.y for n in rendezvous], marker="^", s=70, label="Rendezvous")
+            rdv_x = [rendezvous_display[n.node_id][0] for n in rendezvous]
+            rdv_y = [rendezvous_display[n.node_id][1] for n in rendezvous]
+            ax.scatter(
+                rdv_x,
+                rdv_y,
+                marker="^",
+                s=120,
+                color="#009E73",
+                edgecolors="black",
+                linewidths=0.8,
+                zorder=6,
+                alpha=alpha_rdv,
+                label="Rendezvous",
+            )
             if show_labels:
-                for n in rendezvous:
-                    ax.text(n.x, n.y, f" T{n.node_id}", fontsize=8, va="bottom")
+                for idx, n in enumerate(rendezvous):
+                    x_disp, y_disp = rendezvous_display[n.node_id]
+                    place_label(x_disp, y_disp, f"T{n.node_id}", "#006400", fontsize=9, offset_shift=idx + 2)
+
+        if customers:
+            ax.scatter(
+                [n.x for n in customers],
+                [n.y for n in customers],
+                marker="o",
+                s=40,
+                color="#56B4E9",
+                edgecolors="#444444",
+                linewidths=0.4,
+                alpha=alpha_cust,
+                zorder=2,
+                label="Customer",
+            )
 
         ax.set_aspect("equal", adjustable="datalim")
-        ax.grid(True, alpha=0.25)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for spine in ax.spines.values():
+            spine.set_color("#DDDDDD")
 
-    def _plot_route_with_arrows(self, ax, xs: List[float], ys: List[float], linewidth: float = 1.8, alpha: float = 0.95):
-        """Plot polyline with small arrows to indicate direction (kept lightweight)."""
-        ax.plot(xs, ys, linewidth=linewidth, alpha=alpha)
+    def _plot_route_with_arrows(
+        self,
+        ax,
+        xs: List[float],
+        ys: List[float],
+        color: str,
+        linewidth: float = 1.5,
+        alpha: float = 0.85,
+        linestyle: str = "-",
+        arrow_alpha: float = 0.9,
+        arrow_scale: float = 6.0,
+        min_arrow_dist_sq: float = 0.05,
+    ):
+        """Plot route lines and sparse direction arrows for publication-style clarity."""
+        ax.plot(xs, ys, linewidth=linewidth, color=color, alpha=alpha, linestyle=linestyle, zorder=1)
         for i in range(len(xs) - 1):
             x1, y1 = xs[i], ys[i]
             x2, y2 = xs[i + 1], ys[i + 1]
-            # small arrow, skip near-zero segments
-            if (x2 - x1) ** 2 + (y2 - y1) ** 2 < 1e-6:
+            dist_sq = (x2 - x1) ** 2 + (y2 - y1) ** 2
+            if dist_sq < min_arrow_dist_sq:
                 continue
-            arr = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=9, linewidth=0, alpha=0.35)
+            arr = FancyArrowPatch(
+                (x1, y1), (x2, y2),
+                arrowstyle="-|>",
+                mutation_scale=arrow_scale,
+                color=color,
+                linewidth=0,
+                alpha=arrow_alpha,
+                zorder=2,
+            )
             ax.add_patch(arr)
 
-    def _plot_instance_and_routes(self, instance: Instance, sol: Chromosome, filename: str = "case1_layout_routes.png", title: str = "Case Study: Instance Layout + UAV/Rider Routes (Selected Solution)"):
-
+    def _plot_instance_and_routes(self, instance: Instance, sol: Chromosome, filename: str = "case1_layout_routes.png"):
         nodes = instance.nodes
         fig, axes = plt.subplots(1, 3, figsize=(18, 6))
-        # overall title
-        fig.suptitle(title, fontsize=14, fontweight="bold", y=1.02)
 
-        # A) Layout
-        axes[0].set_title("Instance Layout", fontsize=13, fontweight="bold")
-        self._plot_nodes(axes[0], instance, show_labels=True)
-        axes[0].legend(fontsize=9, loc="best")
+        # Academic route colors with lower saturation than defaults.
+        uav_colors = ["#0072B2", "#D55E00", "#CC79A7", "#009E73", "#F0E442"]
+        rider_colors = ["#8C564B", "#9467BD", "#E377C2", "#7F7F7F", "#17BECF"]
+        route_styles = ["-", "--", "-.", ":"]
 
-        # B) UAV Routes
-        axes[1].set_title("UAV Routes", fontsize=13, fontweight="bold")
-        self._plot_nodes(axes[1], instance, show_labels=False)
+        # (a) Layout
+        axes[0].set_title("(a) Instance Topology", fontsize=14, fontweight="bold", pad=12)
+        self._plot_nodes(axes[0], instance, show_labels=True, route_view="all")
+
+        # (b) UAV routes (fade customer nodes)
+        axes[1].set_title("(b) UAV Flight Trajectories", fontsize=14, fontweight="bold", pad=12)
+        self._plot_nodes(axes[1], instance, show_labels=False, route_view="uav")
         uav_routes = self._extract_uav_routes_full(sol.uav_sequence)
+        uav_handles = []
+        n_uav = max(len(uav_routes), 1)
+
         for k, route in enumerate(uav_routes):
             path = [0] + route + [0]
             xs = [nodes[i].x for i in path]
             ys = [nodes[i].y for i in path]
-            self._plot_route_with_arrows(axes[1], xs, ys, linewidth=2.2, alpha=0.9)
-            # label route id near first non-depot node
-            if len(path) > 2:
-                nid = path[1]
-                axes[1].text(nodes[nid].x, nodes[nid].y, f"U{k+1}", fontsize=10, fontweight="bold")
+            color = uav_colors[k % len(uav_colors)]
 
-        # C) Rider Routes
-        axes[2].set_title("Rider Routes", fontsize=13, fontweight="bold")
-        self._plot_nodes(axes[2], instance, show_labels=False)
+            if len(xs) >= 2:
+                theta = 2 * np.pi * k / n_uav
+                spread = 0.05
+                dx, dy = spread * np.cos(theta), spread * np.sin(theta)
+                xs[0], ys[0] = xs[0] + dx, ys[0] + dy
+                xs[-1], ys[-1] = xs[-1] + dx, ys[-1] + dy
+
+            self._plot_route_with_arrows(
+                axes[1],
+                xs,
+                ys,
+                color=color,
+                linewidth=1.2,
+                alpha=0.9,
+                linestyle=route_styles[k % len(route_styles)],
+                arrow_alpha=0.8,
+                arrow_scale=5.0,
+                min_arrow_dist_sq=0.03,
+            )
+            uav_handles.append(
+                Line2D(
+                    [0],
+                    [0],
+                    color=color,
+                    linewidth=1.5,
+                    linestyle=route_styles[k % len(route_styles)],
+                    label=f"UAV {k+1}",
+                )
+            )
+
+        # (c) Rider routes (fade depot and restaurants)
+        axes[2].set_title("(c) Rider Delivery Paths", fontsize=14, fontweight="bold", pad=12)
+        self._plot_nodes(axes[2], instance, show_labels=False, route_view="rider")
 
         rider_to_customers: Dict[int, List[int]] = {}
         for rid, rroute in sol.rider_routes:
-            rider_to_customers.setdefault(rid, [])
-            rider_to_customers[rid].extend(list(rroute))
+            if not rroute:
+                continue
+            rider_to_customers.setdefault(rid, []).extend(rroute)
 
-        for rid, cust_list in rider_to_customers.items():
+        rider_handles = []
+        for k_idx, (rid, cust_list) in enumerate(rider_to_customers.items()):
             start = self._get_rider_start_node(instance, sol.rider_assignment, rid)
             path = [start] + cust_list
             xs = [nodes[i].x for i in path]
             ys = [nodes[i].y for i in path]
-            self._plot_route_with_arrows(axes[2], xs, ys, linewidth=2.0, alpha=0.85)
-            # annotate visiting order (small-scale only)
-            for idx, nid in enumerate(cust_list[:20]):
-                axes[2].text(nodes[nid].x, nodes[nid].y, f"{idx+1}", fontsize=8, fontweight="bold")
+            color = rider_colors[k_idx % len(rider_colors)]
 
-            axes[2].text(nodes[start].x, nodes[start].y, f"Rider {rid}", fontsize=10, fontweight="bold")
+            self._plot_route_with_arrows(
+                axes[2],
+                xs,
+                ys,
+                color=color,
+                linewidth=1.2,
+                alpha=0.9,
+                linestyle="-",
+                arrow_alpha=0.85,
+                arrow_scale=6.0,
+                min_arrow_dist_sq=0.02,
+            )
+            rider_handles.append(Line2D([0], [0], color=color, linewidth=1.5, label=f"Rider {rid}"))
 
-        for ax in axes:
-            ax.set_xlabel("X")
-            ax.set_ylabel("Y")
+        # Compact bottom global legend
+        node_handles = [
+            Line2D([0], [0], marker="*", linestyle="None", markerfacecolor="#B22222", markeredgecolor="black", markersize=14, label="Depot"),
+            Line2D([0], [0], marker="s", linestyle="None", markerfacecolor="#D55E00", markeredgecolor="black", markersize=10, label="Restaurant"),
+            Line2D([0], [0], marker="^", linestyle="None", markerfacecolor="#009E73", markeredgecolor="black", markersize=11, label="Rendezvous"),
+            Line2D([0], [0], marker="o", linestyle="None", markerfacecolor="#56B4E9", markeredgecolor="#444444", markersize=8, label="Customer"),
+        ]
 
-        plt.tight_layout(rect=[0, 0, 1, 0.95])
-        plt.savefig(filename, dpi=300, bbox_inches="tight")
+        unique_handles = list(dict.fromkeys(node_handles + uav_handles + rider_handles))
+        if unique_handles:
+            fig.legend(
+                handles=unique_handles,
+                loc="lower center",
+                bbox_to_anchor=(0.5, -0.05),
+                ncol=min(8, len(unique_handles)),
+                frameon=False,
+                fontsize=11,
+                columnspacing=1.5,
+            )
+
+        plt.tight_layout(rect=[0, 0.05, 1, 1])
+        plt.savefig(filename, dpi=400, bbox_inches="tight")
         print(f"\nSaved '{filename}'")
-        plt.show()
+        plt.close(fig)
 
-    def _plot_assignment_graph(self, instance: Instance, sol: Chromosome, filename: str = "case2_assignment_graph.png", title: str = "Assignment Relationships (Restaurant → Rendezvous → Rider → Customer)"):
+    def _plot_assignment_graph(
+        self,
+        instance: Instance,
+        sol: Chromosome,
+        filename: str = "case2_assignment_graph.png",
+        title: str = "Assignment Relationships (Restaurant -> Rendezvous -> Rider -> Customer)",
+    ):
+        """Four-column assignment graph for case-2 with rider filtering and publication-friendly styling."""
 
-        """Four-column assignment graph: Restaurants -> Rendezvous -> Riders -> Customers."""
         nodes = instance.nodes
-        restaurants = sorted([n.node_id for n in nodes.values() if n.node_type == "restaurant"])
-        rendezvous = sorted([n.node_id for n in nodes.values() if n.node_type == "rendezvous"])
-        riders = sorted(set([rid for _, rid in sol.rider_assignment.items()] + [rid for rid, _ in sol.rider_routes]))
+        preferred_riders = [0, 1]
+
+        rider_pool = sorted(set([rid for _, rid in sol.rider_assignment.items()] + [rid for rid, _ in sol.rider_routes]))
+        riders = [rid for rid in preferred_riders if rid in rider_pool]
+        if not riders:
+            riders = rider_pool[:2]
 
         rider_to_customers: Dict[int, List[int]] = {}
-        all_customers = []
         for rid, route in sol.rider_routes:
+            if rid not in riders:
+                continue
             rider_to_customers.setdefault(rid, [])
             rider_to_customers[rid].extend(route)
-            all_customers.extend(route)
-        customers = sorted(set(all_customers))
+        for rid in riders:
+            rider_to_customers.setdefault(rid, [])
 
-        # positions
-        xR, xT, xK, xC = 0.0, 2.2, 4.4, 6.6
+        rider_assignment_filtered = {t: k for t, k in sol.rider_assignment.items() if k in riders}
+        rendezvous = sorted(rider_assignment_filtered.keys())
+        restaurants = sorted([r for r, t in sol.transfer_mapping.items() if t in rendezvous])
+        customers = sorted(set([c for rid in riders for c in rider_to_customers.get(rid, [])]))
+
+        if not rendezvous:
+            rendezvous = sorted([n.node_id for n in nodes.values() if n.node_type == "rendezvous"])
+        if not restaurants:
+            restaurants = sorted([n.node_id for n in nodes.values() if n.node_type == "restaurant"])
+        if not customers:
+            all_customers = []
+            for _, route in sol.rider_routes:
+                all_customers.extend(route)
+            customers = sorted(set(all_customers))
+
+        xR, xT, xK, xC = 0.0, 2.2, 4.4, 6.8
 
         def y_positions(n: int):
             if n <= 1:
                 return [0.5]
-            # 保持节点分布在 0.1 到 0.9 之间
-            return list(np.linspace(0.1, 0.9, n))
+            return list(np.linspace(0.08, 0.92, n))
 
         y_rest = dict(zip(restaurants, y_positions(len(restaurants))))
         y_rdv = dict(zip(rendezvous, y_positions(len(rendezvous))))
         y_rider = dict(zip(riders, y_positions(len(riders))))
         y_cust = dict(zip(customers, y_positions(len(customers))))
 
-        fig, ax = plt.subplots(figsize=(13, 6))
-        
-        # 优化标题位置，稍微上移防止和顶部图例打架
-        ax.set_title(title, fontsize=13, fontweight="bold", pad=20) 
+        rider_colors = {0: "#1f77b4", 1: "#ff7f0e"}
+        fallback_rider_colors = ["#2ca02c", "#d62728", "#9467bd", "#8c564b"]
+        for idx, rid in enumerate(riders):
+            if rid not in rider_colors:
+                rider_colors[rid] = fallback_rider_colors[idx % len(fallback_rider_colors)]
 
-        # draw nodes
+        restaurant_cmap = plt.cm.get_cmap("tab20", max(1, len(restaurants)))
+        customer_cmap = plt.cm.get_cmap("tab20", max(1, len(customers)))
+        restaurant_colors = {r: restaurant_cmap(i) for i, r in enumerate(restaurants)}
+        customer_colors = {c: customer_cmap(i) for i, c in enumerate(customers)}
+
+        fig, ax = plt.subplots(figsize=(14, 7))
+        # ax.set_title(title, fontsize=16, fontweight="bold", pad=16)
+        ax.set_facecolor("white")
+
         for r in restaurants:
-            ax.scatter([xR], [y_rest[r]], marker="s", s=120)
+            color = restaurant_colors.get(r, "#7f7f7f")
+            ax.scatter([xR], [y_rest[r]], marker="s", s=160, color=color, edgecolors="black", linewidths=0.4, zorder=5)
             ax.text(xR - 0.1, y_rest[r], f"R{r}", ha="right", va="center", fontsize=10)
 
         for t in rendezvous:
-            ax.scatter([xT], [y_rdv[t]], marker="^", s=140)
+            assigned_rider = rider_assignment_filtered.get(t, None)
+            color = rider_colors.get(assigned_rider, "#7f7f7f")
+            ax.scatter([xT], [y_rdv[t]], marker="^", s=190, color=color, edgecolors="black", linewidths=0.4, zorder=5)
             ax.text(xT, y_rdv[t] + 0.03, f"T{t}", ha="center", va="bottom", fontsize=10)
 
         for k in riders:
-            ax.scatter([xK], [y_rider[k]], marker="o", s=140)
+            color = rider_colors.get(k, "#7f7f7f")
             cnt = len(rider_to_customers.get(k, []))
-            # Rider标签包含换行，容易变高，va="bottom" 意味着它会向上生长
-            ax.text(xK, y_rider[k] + 0.03, f"Rider {k}\n({cnt} cust)", ha="center", va="bottom", fontsize=9)
+            ax.scatter([xK], [y_rider[k]], marker="o", s=220, color=color, edgecolors="black", linewidths=0.4, zorder=6)
+            ax.text(xK, y_rider[k] + 0.03, f"Rider {k}\n({cnt} cust)", ha="center", va="bottom", fontsize=10)
 
         for c in customers:
-            ax.scatter([xC], [y_cust[c]], marker=".", s=120)
+            color = customer_colors.get(c, "#7f7f7f")
+            ax.scatter([xC], [y_cust[c]], marker="o", s=75, color=color, edgecolors="black", linewidths=0.2, zorder=5)
             ax.text(xC + 0.08, y_cust[c], f"C{c}", ha="left", va="center", fontsize=9)
 
-        # edges: restaurant -> rendezvous
         for r, t in sol.transfer_mapping.items():
             if r in y_rest and t in y_rdv:
-                ax.plot([xR, xT], [y_rest[r], y_rdv[t]], alpha=0.35, linewidth=1.2)
+                color = restaurant_colors.get(r, "#9a9a9a")
+                ax.plot([xR, xT], [y_rest[r], y_rdv[t]], color=color, alpha=0.50, linewidth=1.5, zorder=2)
 
-        # edges: rendezvous -> rider
-        for t, k in sol.rider_assignment.items():
+        for t, k in rider_assignment_filtered.items():
             if t in y_rdv and k in y_rider:
-                ax.plot([xT, xK], [y_rdv[t], y_rider[k]], alpha=0.35, linewidth=1.2)
+                color = rider_colors.get(k, "#9a9a9a")
+                ax.plot([xT, xK], [y_rdv[t], y_rider[k]], color=color, alpha=0.55, linewidth=1.6, linestyle="--", zorder=2)
 
-        # edges: rider -> customers
         for k, custs in rider_to_customers.items():
             if k not in y_rider:
                 continue
             for c in custs:
                 if c in y_cust:
-                    ax.plot([xK, xC], [y_rider[k], y_cust[c]], alpha=0.25, linewidth=0.9)
+                    color = customer_colors.get(c, "#b0b0b0")
+                    ax.plot([xK, xC], [y_rider[k], y_cust[c]], color=color, alpha=0.35, linewidth=1.0, zorder=1)
 
-        # cosmetics
-        ax.set_xlim(-0.8, 7.8)
-        
-        # 【关键修改 1】：增加 Y 轴上限
-        # 原来是 1.0，现在改为 1.15。
-        # 这样 0.9 处的节点标签就不会撞到 1.0 处的边界，也给了标题更多空间。
-        ax.set_ylim(0.0, 1.15) 
-        
+        ax.set_xlim(-0.9, 8.1)
+        ax.set_ylim(0.0, 1.12)
         ax.axis("off")
 
-        # 【关键修改 2】：提升列标题的 Y 坐标
-        # 原来是 0.98，现在改为 1.10 (得益于 ylim 增加到了 1.15)
-        # 这样标题与最高处的节点（y=0.9）之间有 0.2 的巨大缓冲空间。
-        header_y = 1.10
-        
-        ax.text(xR, header_y, "Restaurants", ha="center", va="top", fontsize=11, fontweight="bold")
-        ax.text(xT, header_y, "Rendezvous", ha="center", va="top", fontsize=11, fontweight="bold")
-        ax.text(xK, header_y, "Riders", ha="center", va="top", fontsize=11, fontweight="bold")
-        ax.text(xC, header_y, "Customers", ha="center", va="top", fontsize=11, fontweight="bold")
+        header_y = 1.04
+        ax.text(xR, header_y, "Restaurants", ha="center", va="bottom", fontsize=13, fontweight="bold")
+        ax.text(xT, header_y, "Rendezvous", ha="center", va="bottom", fontsize=13, fontweight="bold")
+        ax.text(xK, header_y, "Riders", ha="center", va="bottom", fontsize=13, fontweight="bold")
+        ax.text(xC, header_y, "Customers", ha="center", va="bottom", fontsize=13, fontweight="bold")
 
-        plt.tight_layout()
-        plt.savefig(filename, dpi=300, bbox_inches="tight")
+        plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.95])
+        plt.savefig(filename, dpi=400, bbox_inches="tight")
         print(f"\nSaved '{filename}'")
         plt.show()
 
-    def plot_case_from_file(self, filename="case_3d_plot_data.json"):
+    def plot_case_from_file(self, filename: str = "case_full_data.json"):
         """
-        绘制 3D Pareto 的唯一入口。
-        不管是 --plot_only 还是正常实验，最后都调用这里。
+        Rebuild and redraw all case-study figures (case 1, 2, 3, 4 and 2D rank-0)
+        from a saved JSON file, without re-running optimization.
+
         """
         import os
         import json
-        
+
         if not os.path.exists(filename):
-            print(f"Error: {filename} not found.")
+            print(f"Error: {filename} not found. Please run the case experiment without --plot_only first.")
             return
 
-        print(f"Loading 3D parameters from {filename}...")
-        
-        with open(filename, "r") as f:
+        print(f"Loading full case data from {filename}...")
+        with open(filename, "r", encoding="utf-8") as f:
             raw_data = json.load(f)
 
-        # 定义 Mock 对象 (适配 _plot_pareto_front_3d_color 的接口)
+        # Translated English comment
         class MockSol:
             def __init__(self, objectives):
                 self.objectives = objectives
                 self.constraint_violation = 0.0
 
-        # 重建对象
-        surface_data = [MockSol(objs) for objs in raw_data["surface_data"]]
-        scatter_data = [MockSol(objs) for objs in raw_data["scatter_data"]]
-        
-        highlight = None
-        if raw_data["highlight"]:
-            highlight = MockSol(raw_data["highlight"])
+        # Translated English comment
+        pareto_objectives = raw_data.get("pareto_objectives", [])
+        if not pareto_objectives:
+            print(f"Error: '{filename}' has no 'pareto_objectives'.")
+            return
+        pareto_data = [MockSol([float(v) for v in obj[:4]]) for obj in pareto_objectives]
 
-        print(f"Reconstructed {len(surface_data)} surface points and {len(scatter_data)} scatter points.")
+        # Translated English comment
+        rep_data = raw_data.get("representative")
+        representative = None
+        if rep_data:
+            representative = MockSol([float(v) for v in rep_data.get("objectives", [0.0, 0.0, 0.0, 0.0])[:4]])
+            representative.uav_sequence = [int(x) for x in rep_data.get("uav_sequence", [])]
+            representative.transfer_mapping = {
+                int(k): int(v) for k, v in rep_data.get("transfer_mapping", {}).items()
+            }
+            representative.rider_assignment = {
+                int(k): int(v) for k, v in rep_data.get("rider_assignment", {}).items()
+            }
+            representative.rider_routes = [
+                (int(rid), [int(n) for n in list(route)])
+                for rid, route in rep_data.get("rider_routes", [])
+            ]
 
-        # 调用底层绘图引擎
-        # 注意：这里统一了文件名，不再区分 from_file
+        rep_cnt = 1 if representative else 0
+        print(f"Reconstructed {len(pareto_data)} Pareto points and {rep_cnt} Representative Solution.")
+
+        # Translated English comment
+        instance_meta = raw_data.get("instance_meta", {})
+        base_seed = int(instance_meta.get("base_seed", 42))
+        scale = str(instance_meta.get("scale", "medium"))
+        instance_id = int(instance_meta.get("instance_id", 1))
+
+        random.seed(base_seed)
+        np.random.seed(base_seed)
+        generator = InstanceGenerator()
+        instance = generator.generate_instance(scale, instance_id)
+
+        print("[Plotting] Generating Charts from Saved Data...")
+        if representative:
+            self._plot_instance_and_routes(instance, representative, filename="case1_layout_routes.png")
+            self._plot_assignment_graph(instance, representative, filename="case2_assignment_graph.png")
+
+        self._plot_parallel_coordinates(pareto_data, highlight=representative, filename="case4_parallel_coords.png")
         self._plot_pareto_front_3d_color(
-            surface_data=surface_data,
-            scatter_data=scatter_data,
-            highlight=highlight,
-            filename="case3_pareto3d_color.png", 
-            title="3Case Study:Pareto(3D)-color=emissions"
+            surface_data=pareto_data,
+            scatter_data=pareto_data,
+            highlight=representative,
+            filename="case3_pareto3d_color.png",
+            # title="3Case Study:Pareto(3D)-color=emissions",
         )
+        self._plot_rank0_cost_makespan_2d(pareto_data, filename="case_rank0_cost_makespan_2d.png")
+        print("[Finished] All visual outputs have been regenerated from local storage.")
+
+    def _save_full_case_data(
+        self,
+        pareto_data: List[Chromosome],
+        highlight: Optional[Chromosome],
+        filename: str = "case_full_data.json",
+    ):
+        """
+        Save complete case-study data:
+        1) rank-0 objective vectors
+        2) representative solution encoding for plot-only mode
+
+        """
+        import json
+
+        data = {
+            "pareto_objectives": [
+                [float(v) for v in list(s.objectives[:4])]
+                for s in pareto_data
+            ],
+            "representative": None,
+        }
+
+        # Translated English comment
+        instance_meta = getattr(self, "_case_instance_meta", None)
+        if isinstance(instance_meta, dict):
+            data["instance_meta"] = {
+                "base_seed": int(instance_meta.get("base_seed", 42)),
+                "scale": str(instance_meta.get("scale", "medium")),
+                "instance_id": int(instance_meta.get("instance_id", 1)),
+            }
+
+        if highlight:
+            data["representative"] = {
+                "objectives": [float(v) for v in list(highlight.objectives[:4])],
+                "uav_sequence": [int(x) for x in list(getattr(highlight, "uav_sequence", []))],
+                # Translated English comment
+                "transfer_mapping": {
+                    str(int(k)): int(v) for k, v in dict(getattr(highlight, "transfer_mapping", {})).items()
+                },
+                "rider_assignment": {
+                    str(int(k)): int(v) for k, v in dict(getattr(highlight, "rider_assignment", {})).items()
+                },
+                "rider_routes": [
+                    [int(rid), [int(n) for n in list(route)]]
+                    for rid, route in list(getattr(highlight, "rider_routes", []))
+                ],
+            }
+
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        print(f"[System] Full case data accurately saved to '{filename}'")
 
     def _save_3d_pareto_params(self, surface_data, scatter_data, highlight, filename):
         """
-        辅助：保存参数到 JSON
+        Save 3D Pareto plotting parameters to JSON.
+
         """
         import json
         def extract(sols):
@@ -2036,375 +2363,156 @@ class ExperimentRunner:
             json.dump(data, f)
         print(f"[System] 3D parameters saved to '{filename}'")
 
-    # def _plot_pareto_front_3d_color(
-    #     self,
-    #     surface_data: List[Chromosome],    
-    #     scatter_data: List[Chromosome],    
-    #     highlight: Optional[Chromosome] = None,
-    #     filename: str = "case3_pareto3d_color.png",
-    #     title: str = "Case Study:Pareto(3D)-color=emissions",
-    #     fit_surface: bool = True,
-    #     surface_grid: int = 60,            # 恢复到 60，保证平滑度
-    #     surface_alpha: float = 0.3,        # <--- 回归旧代码的核心：高透明度
-    # ):
-    #     """
-    #     Ultimate Hybrid Version:
-    #     - Logic: New (Smooth shape, visible star, clean background).
-    #     - Rendering: Old (High transparency alpha=0.3, edgecolor='none') -> No Grid!
-    #     """
-    #     try:
-    #         from scipy.interpolate import Rbf
-    #         from matplotlib import cm
-    #         from matplotlib.colors import Normalize
-    #         import matplotlib.patches as mpatches
-    #         import random
-    #     except ImportError:
-    #         return
-
-    #     # --- 1. 数据准备 ---
-    #     s_sols = [s for s in surface_data if getattr(s, "constraint_violation", 0.0) == 0]
-    #     if len(s_sols) < 10: return
-    #     s_objs = np.asarray([s.objectives[:4] for s in s_sols], dtype=float)
-    #     sx, sy, sz = s_objs[:, 0], s_objs[:, 1], s_objs[:, 3] 
-
-    #     p_sols = [s for s in scatter_data if getattr(s, "constraint_violation", 0.0) == 0]
-    #     if not p_sols: p_sols = s_sols
-    #     p_objs = np.asarray([s.objectives[:4] for s in p_sols], dtype=float)
-    #     px, py, pemi, ppen = p_objs[:, 0], p_objs[:, 1], p_objs[:, 2], p_objs[:, 3]
-
-    #     fig = plt.figure(figsize=(12, 10), dpi=300)
-    #     ax = fig.add_subplot(111, projection='3d')
-
-    #     # --- 2. 绘制曲面 (使用旧代码的材质参数) ---
-    #     if fit_surface:
-    #         # 归一化 + 插值 (保持新代码的平滑算法)
-    #         x_min, x_max = sx.min(), sx.max()
-    #         y_min, y_max = sy.min(), sy.max()
-    #         x_range = max(x_max - x_min, 1e-6)
-    #         y_range = max(y_max - y_min, 1e-6)
-            
-    #         x_n = (sx - x_min) / x_range
-    #         y_n = (sy - y_min) / y_range
-            
-    #         xi_n = np.linspace(0, 1, surface_grid)
-    #         yi_n = np.linspace(0, 1, surface_grid)
-    #         XI_N, YI_N = np.meshgrid(xi_n, yi_n)
-            
-    #         try:
-               
-    #             rbf = Rbf(x_n, y_n, sz, function='multiquadric', smooth=0.1)
-    #             ZI = rbf(XI_N, YI_N)
-                
-    #             # 还原坐标
-    #             XI = XI_N * x_range + x_min
-    #             YI = YI_N * y_range + y_min
-    #             ZI = np.maximum(ZI, 0)
-    #             z_limit = sz.max() * 1.2
-    #             ZI = np.minimum(ZI, z_limit)
-
-    #             # === 关键复刻：旧代码的渲染参数 ===
-    #             ax.plot_surface(
-    #                 XI, YI, ZI,
-    #                 color='#dddddd',       # 旧代码的浅灰色
-    #                 alpha=surface_alpha,   # 0.3 (高透明)
-    #                 edgecolor='none',      # 绝对不画边框
-    #                 antialiased=True,      # 开启抗锯齿
-    #                 shade=True,            # 保留光影
-    #                 rstride=1, cstride=1,  # 网格最密
-    #                 zorder=1
-    #             )
-    #         except Exception as e:
-    #             print(f"Surface error: {e}")
-
-    #     # --- 3. 绘制背景点 (保持新代码的克制) ---
-    #     if len(s_objs) > 200:
-    #         bg_indices = random.sample(range(len(s_objs)), 200)
-    #         bg_pts = s_objs[bg_indices]
-    #     else:
-    #         bg_pts = s_objs
-            
-    #     ax.scatter(
-    #         bg_pts[:, 0], bg_pts[:, 1], bg_pts[:, 3],
-    #         c='gray', 
-    #         s=8,          
-    #         alpha=0.2,    # 稍微调低一点透明度配合曲面
-    #         marker='.',
-    #         depthshade=False,
-    #         zorder=2,
-    #         label='Explored'
-    #     )
-
-    #     # --- 4. 绘制前景点 (保持新代码的清晰) ---
-    #     norm_c = Normalize(vmin=pemi.min(), vmax=pemi.max())
-    #     cmap_pts = cm.get_cmap('viridis') 
-        
-    #     sc = ax.scatter(
-    #         px, py, ppen,
-    #         c=pemi,            
-    #         cmap=cmap_pts,
-    #         norm=norm_c,
-    #         s=70,              
-    #         edgecolors='k',    
-    #         linewidth=0.6,
-    #         alpha=1.0,         
-    #         zorder=50,         
-    #         label='Pareto Front'
-    #     )
-
-    #     # --- 5. Highlight Selected (保持新代码的可见性) ---
-    #     if highlight is not None:
-    #         h = np.asarray(highlight.objectives[:4], dtype=float)
-    #         # 白底 + 红芯
-    #         ax.scatter([h[0]], [h[1]], [h[3]], s=400, marker='*', c='white', alpha=1.0, zorder=99)
-    #         ax.scatter([h[0]], [h[1]], [h[3]], s=250, marker='*', c='red', 
-    #                    edgecolors='k', linewidth=0.5, zorder=100, label='Selected')
-    #         # 投影线
-    #         ax.plot([h[0]], [h[1]], [h[3]], 
-    #                 color='red', linestyle='--', linewidth=1.5, alpha=0.8, zorder=100)
-
-    #     # --- 6. 装饰 ---
-    #     ax.set_xlabel('\nTotal Cost', fontsize=11, fontweight='bold', labelpad=10)
-    #     ax.set_ylabel('\nMakespan (min)', fontsize=11, fontweight='bold', labelpad=10)
-    #     ax.set_zlabel('\nService Penalty(lower is better)', fontsize=11, fontweight='bold', labelpad=10)
-    #     ax.set_zlim(bottom=0)
-    #     ax.view_init(elev=25, azim=130)
-
-    #     cbar = plt.colorbar(sc, ax=ax, shrink=0.6, pad=0.1)
-    #     cbar.set_label('Carbon Emissions (kg CO2,4th obj)', fontsize=11, fontweight='bold')
-
-    #     surf_proxy = mpatches.Patch(color='#dddddd', alpha=0.5, label='Feasible Surface')
-    #     handles, labels = ax.get_legend_handles_labels()
-    #     final_handles = [surf_proxy]
-    #     for h, l in zip(handles, labels):
-    #         if l in ['Pareto Front', 'Selected']:
-    #             final_handles.append(h)
-        
-    #     ax.legend(handles=final_handles, loc='upper left', fontsize=9, framealpha=0.8)
-
-    #     ax.xaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
-    #     ax.yaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
-    #     ax.zaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
-    #     ax.grid(True, linestyle='--', alpha=0.25)
-
-    #     plt.title(title, fontsize=14, fontweight='bold', y=1.02, pad=10)
-    #     plt.tight_layout()
-    #     plt.savefig(filename, bbox_inches='tight')
-    #     plt.show()
     def _plot_pareto_front_3d_color(
-
         self,
-        surface_data: List[Chromosome],
-        scatter_data: List[Chromosome],
+        surface_data: List[Chromosome],    
+        scatter_data: List[Chromosome],    
         highlight: Optional[Chromosome] = None,
         filename: str = "case3_pareto3d_color.png",
         title: str = "Case Study:Pareto(3D)-color=emissions",
         fit_surface: bool = True,
-        surface_grid: int = 100,
-        surface_alpha: float = 0.3,
+        surface_grid: int = 60,            # 恢复到 60，保证平滑度
+        surface_alpha: float = 0.3,        # <--- 回归旧代码的核心：高透明度
     ):
         """
-        Hybrid Version (ConvexHull + NaN-aware smoothing + Anti-sag projection):
-        - Uses linear interpolation as a conservative skeleton (no "free" curvature).
-        - Only renders inside the convex hull of samples (avoid fake wings outside support).
-        - Uses NaN-aware gaussian smoothing (weighted filtering).
-        - Prevents "too optimistic" valleys: Z_final >= Z_linear (anti-sag for penalty).
+        Ultimate Hybrid Version:
+        - Logic: New (Smooth shape, visible star, clean background).
+        - Rendering: Old (High transparency alpha=0.3, edgecolor='none') -> No Grid!
         """
         try:
-            from scipy.interpolate import griddata
-            from scipy.ndimage import gaussian_filter
-            from scipy.spatial import Delaunay          # [MOD-0] 新增：用于凸包(更准确说是Delaunay单纯形覆盖)mask
+            from scipy.interpolate import Rbf
             from matplotlib import cm
             from matplotlib.colors import Normalize
             import matplotlib.patches as mpatches
             import random
         except ImportError:
             return
+
         # --- 1. 数据准备 ---
         s_sols = [s for s in surface_data if getattr(s, "constraint_violation", 0.0) == 0]
-        if len(s_sols) < 10:
-            return
+        if len(s_sols) < 10: return
         s_objs = np.asarray([s.objectives[:4] for s in s_sols], dtype=float)
-        sx, sy, sz = s_objs[:, 0], s_objs[:, 1], s_objs[:, 3]
+        sx, sy, sz = s_objs[:, 0], s_objs[:, 1], s_objs[:, 3] 
+
         p_sols = [s for s in scatter_data if getattr(s, "constraint_violation", 0.0) == 0]
-        if not p_sols:
-            p_sols = s_sols
+        if not p_sols: p_sols = s_sols
         p_objs = np.asarray([s.objectives[:4] for s in p_sols], dtype=float)
         px, py, pemi, ppen = p_objs[:, 0], p_objs[:, 1], p_objs[:, 2], p_objs[:, 3]
+
         fig = plt.figure(figsize=(12, 10), dpi=300)
         ax = fig.add_subplot(111, projection='3d')
-        # --- 2. 绘制曲面 (改进版：凸包内渲染 + NaN-aware 平滑 + 防塌陷) ---
+
+        # --- 2. 绘制曲面 (使用旧代码的材质参数) ---
         if fit_surface:
-            # 归一化
+            # 归一化 + 插值 (保持新代码的平滑算法)
             x_min, x_max = sx.min(), sx.max()
             y_min, y_max = sy.min(), sy.max()
             x_range = max(x_max - x_min, 1e-6)
             y_range = max(y_max - y_min, 1e-6)
+            
             x_n = (sx - x_min) / x_range
             y_n = (sy - y_min) / y_range
+            
             xi_n = np.linspace(0, 1, surface_grid)
             yi_n = np.linspace(0, 1, surface_grid)
             XI_N, YI_N = np.meshgrid(xi_n, yi_n)
+            
             try:
-                # [MOD-1] 线性插值作为“骨架”(conservative skeleton)：只在凸包内有效
-                ZI_lin = griddata((x_n, y_n), sz, (XI_N, YI_N), method='linear')
-                # [MOD-2] 计算凸包(准确说：Delaunay覆盖区域)mask：凸包外不画，避免 nearest 外推造成“大翅膀”
-                tri = Delaunay(np.c_[x_n, y_n])
-                inside = tri.find_simplex(np.c_[XI_N.ravel(), YI_N.ravel()]) >= 0
-                inside = inside.reshape(XI_N.shape)
-                # [MOD-3] NaN-aware 高斯平滑（加权滤波）
-                # 目的：只平滑“有数据支撑”的区域；避免 NaN/凸包外参与滤波扩散
-                valid = np.isfinite(ZI_lin) & inside
-                Z0 = np.where(valid, ZI_lin, 0.0)
-                W0 = valid.astype(float)
-                sigma = 1.2  # [MOD-3] 可调：1.0~1.8 通常足够圆润，太大容易抹出不真实形状
-                Zs = gaussian_filter(Z0, sigma=sigma, mode='nearest')
-                Ws = gaussian_filter(W0, sigma=sigma, mode='nearest')
-                ZI_smooth = Zs / np.maximum(Ws, 1e-12)
-                # [MOD-4] 防塌陷/防“虚假更优谷底”：
-                # 对 penalty (lower is better) 来说，平滑后如果比骨架更低，会给人“中间更优”的假象
-                # 所以强制：Z_final >= Z_linear
-                ZI = np.maximum(ZI_smooth, ZI_lin)
-                # [MOD-5] 凸包外不渲染（保持 NaN），避免补洞外推
-                ZI[~inside] = np.nan
+               
+                rbf = Rbf(x_n, y_n, sz, function='multiquadric', smooth=0.22)
+                ZI = rbf(XI_N, YI_N)
+                
                 # 还原坐标
                 XI = XI_N * x_range + x_min
                 YI = YI_N * y_range + y_min
-                # [MOD-6] 移除 np.maximum(ZI,0) 的硬截断（它会制造大片“塌陷平底”）
-                # 如必须裁剪：用数据范围裁剪更合理
-                z_limit = np.nanmax(sz) * 1.2
-                ZI = np.clip(ZI, np.nanmin(sz), z_limit)
+                ZI = np.maximum(ZI, 0)
+                z_limit = sz.max() * 1.2
+                ZI = np.minimum(ZI, z_limit)
+
+                # === 关键复刻：旧代码的渲染参数 ===
                 ax.plot_surface(
                     XI, YI, ZI,
-                    color='#dddddd',
-                    alpha=surface_alpha,
-                    edgecolor='none',
-                    antialiased=True,
-                    shade=True,
-                    rstride=1, cstride=1,
+                    color='#dddddd',       # 旧代码的浅灰色
+                    alpha=surface_alpha,   # 0.3 (高透明)
+                    edgecolor='none',      # 绝对不画边框
+                    antialiased=True,      # 开启抗锯齿
+                    shade=True,            # 保留光影
+                    rstride=1, cstride=1,  # 网格最密
                     zorder=1
                 )
             except Exception as e:
                 print(f"Surface error: {e}")
-        # --- 3. 绘制背景点 ---
+
+        # --- 3. 绘制背景点 (保持新代码的克制) ---
         if len(s_objs) > 200:
             bg_indices = random.sample(range(len(s_objs)), 200)
             bg_pts = s_objs[bg_indices]
         else:
             bg_pts = s_objs
+            
         ax.scatter(
             bg_pts[:, 0], bg_pts[:, 1], bg_pts[:, 3],
-            c='gray',
-            s=8,
-            alpha=0.2,
+            c='gray', 
+            s=8,          
+            alpha=0.2,    # 稍微调低一点透明度配合曲面
             marker='.',
             depthshade=False,
             zorder=2,
             label='Explored'
         )
-        # --- 4. 绘制前景点 ---
+
+        # --- 4. 绘制前景点 (保持新代码的清晰) ---
         norm_c = Normalize(vmin=pemi.min(), vmax=pemi.max())
-        cmap_pts = cm.get_cmap('viridis')
+        cmap_pts = cm.get_cmap('viridis') 
+        
         sc = ax.scatter(
             px, py, ppen,
-            c=pemi,
+            c=pemi,            
             cmap=cmap_pts,
             norm=norm_c,
-            s=70,
-            edgecolors='k',
+            s=70,              
+            edgecolors='k',    
             linewidth=0.6,
-            alpha=1.0,
-            zorder=50,
+            alpha=1.0,         
+            zorder=50,         
             label='Pareto Front'
         )
-        # --- 5. Highlight Selected ---
+
+        # --- 5. Highlight Selected (保持新代码的可见性) ---
         if highlight is not None:
             h = np.asarray(highlight.objectives[:4], dtype=float)
+            # 白底 + 红芯
+            ax.scatter([h[0]], [h[1]], [h[3]], s=400, marker='*', c='white', alpha=1.0, zorder=99)
+            ax.scatter([h[0]], [h[1]], [h[3]], s=250, marker='*', c='red', 
+                       edgecolors='k', linewidth=0.5, zorder=100, label='Selected')
+            # 投影线
+            ax.plot([h[0]], [h[1]], [h[3]], 
+                    color='red', linestyle='--', linewidth=1.5, alpha=0.8, zorder=100)
 
-            ax.scatter(
-                [h[0]], [h[1]], [h[3]],
-                s=380,
-                marker='*',
-                c='red',
-                edgecolors='black',
-                linewidth=1.0,
-                alpha=1.0,
-                depthshade=False,
-                zorder=200,
-                label='Selected'
-            )
         # --- 6. 装饰 ---
-        ax.set_xlabel('\nTotal Operational Cost', fontsize=11, fontweight='bold', labelpad=10)
+        ax.set_xlabel('\nTotal Cost', fontsize=11, fontweight='bold', labelpad=10)
         ax.set_ylabel('\nMakespan (min)', fontsize=11, fontweight='bold', labelpad=10)
         ax.set_zlabel('\nService Penalty(lower is better)', fontsize=11, fontweight='bold', labelpad=10)
-        # ax.set_zlim(bottom=0)
-        ax.view_init(elev=25, azim=133)
-        # --- Auto zoom axes: only focus on axis clipping ---
-        try:
-            # X轴：基本不裁
-            # x_min, x_max = np.min(px), np.max(px)
-            # x_margin = max((x_max - x_min) * 0.01, 1e-4)
+        ax.set_zlim(bottom=0)
+        ax.view_init(elev=25, azim=130)
 
-            # X轴：按分位数裁剪
-            x_lo, x_hi = np.percentile(px, [10, 95])
-            x_margin = max((x_hi - x_lo) * 0.02, 1e-4)
-
-            x_lower = x_lo - x_margin
-            x_upper = x_hi + x_margin
-            ax.set_xlim(x_lower, x_upper)
-
-            # 手动设置 x 轴刻度，让变化显示出来
-            x_ticks = np.linspace(x_lower, x_upper, 5)
-            ax.set_xticks(x_ticks)
-            ax.set_xticklabels([f"{v:.1f}" for v in x_ticks])
-
-            # Y轴：按分位数裁剪
-            y_lo, y_hi = np.percentile(py, [20, 90])
-            y_margin = max((y_hi - y_lo) * 0.04, 1e-4)
-            y_ticks = np.linspace(y_lo - y_margin, y_hi + y_margin, 5)
-            ax.set_yticks(y_ticks)
-            ax.set_yticklabels([f"{v:.0f}" for v in y_ticks])
-            # Z轴：关键！只按 Pareto front 裁，把地板抬高
-            z_lo, z_hi = np.percentile(ppen, [25, 94])
-
-            # 不再简单用 z_lo - z_margin，避免减成负数
-            z_lower = max(np.min(ppen), z_lo * 0.95)
-            # z_upper = z_hi + (z_hi - z_lo) * 0.03
-            z_upper = z_hi 
-            # 如果 highlight 比 z_hi 更高，别把它裁掉
-            if highlight is not None:
-                h = np.asarray(highlight.objectives[:4], dtype=float)
-                z_upper = max(z_upper, h[3])
-                x_min = min(x_min, h[0])
-                x_max = max(x_max, h[0])
-                y_lo = min(y_lo, h[1])
-                y_hi = max(y_hi, h[1])
-            ax.set_xlim(x_min - x_margin, x_max + x_margin)
-            ax.set_ylim(y_lo - y_margin, y_hi + y_margin)
-            ax.set_zlim(z_lower, z_upper)
-
-            z_ticks = np.linspace(z_lower, z_upper, 5)
-            z_ticks_rounded = np.round(z_ticks / 100) * 100   # 按100取整，更整齐
-            ax.set_zticks(z_ticks)
-            ax.set_zticklabels([f"{v:.0f}" for v in z_ticks_rounded])
-
-            ax.set_box_aspect([1.15, 1.15, 0.95])
-            print("z_lo =", z_lo, "z_hi =", z_hi, "z_lower =", z_lower, "z_upper =", z_upper)
-            print("actual zlim =", ax.get_zlim())
-        except Exception as e:
-            print(f"Axis zoom error: {e}")
         cbar = plt.colorbar(sc, ax=ax, shrink=0.6, pad=0.1)
         cbar.set_label('Carbon Emissions (kg CO2,4th obj)', fontsize=11, fontweight='bold')
+
         surf_proxy = mpatches.Patch(color='#dddddd', alpha=0.5, label='Pareto Surface')
         handles, labels = ax.get_legend_handles_labels()
         final_handles = [surf_proxy]
         for h, l in zip(handles, labels):
             if l in ['Pareto Front', 'Selected']:
                 final_handles.append(h)
+        
         ax.legend(handles=final_handles, loc='upper left', fontsize=9, framealpha=0.8)
+
         ax.xaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
         ax.yaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
         ax.zaxis.set_pane_color((1.0, 1.0, 1.0, 0.0))
         ax.grid(True, linestyle='--', alpha=0.25)
+
         plt.title(title, fontsize=14, fontweight='bold', y=1.02, pad=10)
         plt.tight_layout()
         plt.savefig(filename, bbox_inches='tight')
@@ -2427,7 +2535,7 @@ class ExperimentRunner:
         F = np.array([s.objectives[:4] for s in pareto_data], dtype=float)
         x, y = F[:, 0], F[:, 1]
 
-        # 网格占用率（和你日志里一致）
+        # Translated English comment
         x_span = np.ptp(x) + 1e-12
         y_span = np.ptp(y) + 1e-12
         xi = np.clip(((x - x.min()) / x_span * bins).astype(int), 0, bins - 1)
@@ -2442,8 +2550,8 @@ class ExperimentRunner:
         plt.ylabel("Makespan (min)")
         plt.title(f"{title}\nOccupied bins: {occ}/{bins*bins} = {occ_ratio:.1%}")
 
-        # 画网格辅助线（可选，但导师很容易看懂“覆盖不够”）
-        # 注意：这里用实际坐标画等间距网格
+        # Translated English comment
+        # Translated English comment
         x_lines = np.linspace(x.min(), x.max(), bins + 1)
         y_lines = np.linspace(y.min(), y.max(), bins + 1)
         for xv in x_lines:
@@ -2508,7 +2616,7 @@ class ExperimentRunner:
         ax.set_xticklabels(col_names, rotation=15, ha="right")
         ax.set_ylim(-0.05, 1.05)
         ax.set_ylabel("Normalized Objective Value", fontsize=11, fontweight="bold")
-        ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
+        # ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
         ax.grid(True, alpha=0.25)
 
         # colorbar for penalty
@@ -2540,17 +2648,17 @@ class ExperimentRunner:
     #     SEED = 43
     #     random.seed(SEED)
     #     np.random.seed(SEED)
-    #     # 1. 生成 Medium 规模算例
+    # Translated English comment
     #     generator = InstanceGenerator()
     #     instance = generator.generate_instance("medium", 1)
     #     print(f"[Setup] Generated Medium Instance with {len(instance.nodes)} nodes.")
 
-    #     # 2. 运行 E-NSGA-II (增加算力以适应 Medium 规模)
-    #     # 建议参数: Pop=150, Gen=400
+    # Translated English comment
+    # Translated English comment
     #     algorithm = ENSGAII(instance, pop_size=pop_size, max_gen=max_gen)
     #     algorithm.enable_local_search = bool(enable_local_search)
         
-    #     # 针对 Medium 规模微调局部搜索概率
+    # Translated English comment
     #     algorithm.ls_prob = 0.05
     #     algorithm.ls_start_gen_ratio = 0.95 
 
@@ -2561,34 +2669,34 @@ class ExperimentRunner:
     #     print(f"[Run] Finished in {runtime:.2f}s")
 
     #     # =========================================================
-    #     # 3. 关键步骤：全局历史非支配集挖掘 (Global Historical Mining)
+    # Translated English comment
     #     # =========================================================
     #     print("[Analysis] Mining global Pareto front from evolutionary history...")
         
     #     raw_pool = []
         
-    #     # A. 收集历史每一代的前沿 (History)
+    # Translated English comment
     #     if hasattr(algorithm, "best_front_history"):
     #         for front in algorithm.best_front_history:
     #             if front: 
-    #                 # 只收集可行解
+    # Translated English comment
     #                 raw_pool.extend([s for s in front if getattr(s, "constraint_violation", 0) == 0])
         
-    #     # B. 收集外部归档 (Archive)
+    # Translated English comment
     #     if hasattr(algorithm, "archive"):
     #          raw_pool.extend([s for s in algorithm.archive if getattr(s, "constraint_violation", 0) == 0])
         
-    #     # C. 收集最终种群 (Final Population)
+    # Translated English comment
     #     if hasattr(algorithm, "population"):
     #          raw_pool.extend([s for s in algorithm.population if getattr(s, "constraint_violation", 0) == 0])
 
-    #     # D. 高精度去重 (Deduplication)
+    # Translated English comment
     #     unique_pool = []
     #     seen = set()
     #     for s in raw_pool:
     #         objs = getattr(s, "objectives", [])
     #         if len(objs) < 4: continue
-    #         # 使用6位小数作为指纹，防止浮点误差导致的假性重复
+    # Translated English comment
     #         key = tuple(np.round(objs[:4], 6)) 
     #         if key not in seen:
     #             seen.add(key)
@@ -2597,8 +2705,8 @@ class ExperimentRunner:
     #     print(f"   -> Raw feasible solutions mined: {len(raw_pool)}")
     #     print(f"   -> Unique solutions after deduplication: {len(unique_pool)}")
 
-    #     # E. 全局非支配排序 (Global Non-dominated Sort)
-    #     # 这一步是为了从几千个历史解中，筛选出真正的"王中王" (Rank 0)
+    # Translated English comment
+    # Translated English comment
     #     final_pareto_data = []
     #     if unique_pool:
     #         global_fronts = algorithm.non_dominated_sort(unique_pool)
@@ -2611,17 +2719,17 @@ class ExperimentRunner:
     #         print("[Error] No feasible solutions found throughout the history. Check constraints.")
     #         return
 
-    #     # 4. 选择一个代表解 (Representative Solution) 用于 Case 1, 2, 4 的绘图
-    #     # 选取逻辑：距离理想点最近的解（折中解）
+    # Translated English comment
+    # Translated English comment
     #     representative = self._select_representative_solution(final_pareto_data)
 
     #     # =========================================================
-    #     # 5. 数据保存与绘图
+    # Translated English comment
     #     # =========================================================
         
-    #     # 5.1 保存 3D 绘图所需的数据
-    #     # 注意：这里 surface_data 和 scatter_data 都使用挖掘出来的 final_pareto_data
-    #     # 这样保证了曲面上的每一个点都是经过严格验证的 Pareto 最优解
+    # Translated English comment
+    # Translated English comment
+    # Translated English comment
     #     json_filename = "case_3d_plot_data.json"
     #     self._save_3d_pareto_params(
     #         surface_data=final_pareto_data, 
@@ -2632,21 +2740,21 @@ class ExperimentRunner:
 
     #     print("[Plotting] Generating Charts...")
 
-    #     # Case 1: 路径规划图 (保持原逻辑，画出 Medium 规模下的全图)
-    #     # 注意：因为没有加过滤，Medium 下这图可能会比较密，但这是真实的解
+    # Translated English comment
+    # Translated English comment
     #     self._plot_instance_and_routes(instance, representative, filename="case1_layout_routes.png")
         
-    #     # Case 2: 分配关系图 (保持原逻辑)
+    # Translated English comment
     #     self._plot_assignment_graph(instance, representative, filename="case2_assignment_graph.png")
         
-    #     # Case 4: 平行坐标图 (使用挖掘出的全量 Pareto 解)
+    # Translated English comment
     #     self._plot_parallel_coordinates(final_pareto_data, highlight=representative, filename="case4_parallel_coords.png")
 
-    #     # Case 3: 3D Pareto 曲面 (读取刚才保存的高质量数据进行绘制)
+    # Translated English comment
     #     print("[Plotting] Drawing 3D Pareto Surface...")
     #     self.plot_case_from_file(filename=json_filename)
 
-    #     # 保存数据摘要
+    # Translated English comment
     #     if representative:
     #         selected_row = {
     #             "Algorithm": "E-NSGA-II (Medium)",
@@ -2671,13 +2779,14 @@ class ExperimentRunner:
             print("Running Case Study: Medium Scale + Multi-Run Global Historical Mining")
             print("=" * 60)
             
-            # 1. 生成唯一的基准算例 (保证 5 次运行求解的是完全相同的地图和客户需求)
+            # Translated English comment
             BASE_SEED = 42  
             random.seed(BASE_SEED)
             np.random.seed(BASE_SEED)
             
             generator = InstanceGenerator()
             instance = generator.generate_instance("medium", 1)
+            self._case_instance_meta = {"base_seed": BASE_SEED, "scale": "medium", "instance_id": 1}
             print(f"[Setup] Generated Medium Instance with {len(instance.nodes)} nodes.")
 
             raw_pool = []
@@ -2686,22 +2795,22 @@ class ExperimentRunner:
 
             print(f"[Run] Starting E-NSGA-II for {n_runs} independent runs (Pop={pop_size}, Gen={max_gen})...")
             
-            # 2. 多次运行算法，榨取极限算力
+            # Translated English comment
             for run_idx in range(n_runs):
                 print(f"  -> Run {run_idx + 1}/{n_runs} starting...", end=" ")
                 
-                # 为每次算法执行设置不同的随机种子，探索不同空间
+                # Translated English comment
                 run_seed = BASE_SEED + run_idx
                 random.seed(run_seed)
                 np.random.seed(run_seed)
                 
-                # 初始化算法
+                # Translated English comment
                 algorithm = ENSGAII(instance, pop_size=pop_size, max_gen=max_gen)
                 algorithm.enable_local_search = False
                 algorithm.ls_prob = 0.05
                 algorithm.ls_start_gen_ratio = 0.95 
                 
-                # 运行算法
+                # Translated English comment
                 start_time = time.time()
                 _ = algorithm.run() 
                 run_time = time.time() - start_time
@@ -2709,7 +2818,7 @@ class ExperimentRunner:
                 print(f"Finished in {run_time:.2f}s")
 
                 # =========================================================
-                # 3. 收集当前运行的所有历史可行解
+                # Translated English comment
                 # =========================================================
                 if hasattr(algorithm, "best_front_history"):
                     for front in algorithm.best_front_history:
@@ -2723,7 +2832,7 @@ class ExperimentRunner:
                     raw_pool.extend([s for s in algorithm.population if getattr(s, "constraint_violation", 0) == 0])
 
             # =========================================================
-            # 4. 跨越 5 次运行的全局高精度去重与非支配排序
+            # Translated English comment
             # =========================================================
             print("\n[Analysis] Mining global Pareto front from multi-run evolutionary history...")
             
@@ -2732,7 +2841,7 @@ class ExperimentRunner:
             for s in raw_pool:
                 objs = getattr(s, "objectives", [])
                 if len(objs) < 4: continue
-                # 使用6位小数作为指纹，防止浮点误差导致假性重复
+                # Translated English comment
                 key = tuple(np.round(objs[:4], 6)) 
                 if key not in seen:
                     seen.add(key)
@@ -2741,7 +2850,7 @@ class ExperimentRunner:
             print(f"   -> Raw feasible solutions mined (Total): {len(raw_pool)}")
             print(f"   -> Unique solutions after deduplication: {len(unique_pool)}")
 
-            # 全局非支配排序，提取 Rank 0
+            # Translated English comment
             final_pareto_data = []
             if unique_pool:
                 global_fronts = algorithm.non_dominated_sort(unique_pool)
@@ -2767,7 +2876,7 @@ class ExperimentRunner:
                     row = " ".join([f"{C[i,j]:6.2f}" for j in range(4)])
                     print(f"  {names[i]:9s}: {row}")
 
-            # 2D 覆盖度：把(cost,makespan)分成网格，看占了多少格
+            # Translated English comment
             x, y = F[:,0], F[:,1]
             bins = 15
             xi = np.clip(((x - x.min()) / (np.ptp(x) + 1e-12) * bins).astype(int), 0, bins-1)
@@ -2777,30 +2886,25 @@ class ExperimentRunner:
 
 
 
-            # 5. 选择一个代表解 (Representative Solution) 用于绘图
+            # Translated English comment
             representative = self._select_representative_solution(final_pareto_data)
 
             # =========================================================
-            # 6. 数据保存与绘图
+            # Translated English comment
             # =========================================================
-            json_filename = "case_3d_plot_data.json"
-            self._save_3d_pareto_params(
-                surface_data=final_pareto_data, 
-                scatter_data=final_pareto_data, 
-                highlight=representative, 
+            json_filename = "case_full_data.json"
+
+            # Translated English comment
+            self._save_full_case_data(
+                pareto_data=final_pareto_data,
+                highlight=representative,
                 filename=json_filename
             )
 
-            print("[Plotting] Generating Charts...")
-            self._plot_instance_and_routes(instance, representative, filename="case1_layout_routes.png")
-            self._plot_assignment_graph(instance, representative, filename="case2_assignment_graph.png")
-            self._plot_parallel_coordinates(final_pareto_data, highlight=representative, filename="case4_parallel_coords.png")
-
-            print("[Plotting] Drawing 3D Pareto Surface...")
+            # Translated English comment
             self.plot_case_from_file(filename=json_filename)
-            #新增cost-makespan 2D分布图
-            print("[Plotting] Drawing rank0_cost_makespan_2d...")
-            self._plot_rank0_cost_makespan_2d(final_pareto_data, filename="case_rank0_cost_makespan_2d.png")
+
+            # Translated English comment
             if representative:
                 selected_row = {
                     "Algorithm": f"E-NSGA-II (Medium, {n_runs} Runs)",
@@ -2816,68 +2920,68 @@ class ExperimentRunner:
         
     def run_scaling_experiment(self):
         """
-        实验2：规模扩展性测试 (Final Dynamic Threshold Version)
-        功能：
-        1. 在 Small, Medium, Large 三种规模下测试。
-        2. 引入动态阈值：基于客户数量计算允许的惩罚值，确保小规模严格、大规模合理。
-        3. 严格检查可行性 (Feasible = 物理约束为0 且 时间窗惩罚 < 动态阈值)。
-        4. 自动计算平均 Runtime 和 Feasible Rate 并导出 CSV。
+        Experiment 2 (final dynamic-threshold version):
+        1. run on small/medium/large instances
+        2. compute dynamic feasibility threshold per instance
+        3. evaluate feasibility per run
+        4. export runtime and feasibility statistics to CSV
+
         """
         print("\n" + "=" * 60)
         print("Running Scaling Experiment (n=5, Dynamic Feasibility Threshold)")
         print("=" * 60)
         
-        # 允许平均每个客户迟到 2.0 分钟。
-        # 这是一个在软时间窗VRP文献中非常合理且高质量的服务标准。
+        # Translated English comment
+        # Translated English comment
         AVG_LATENESS_PER_CUSTOMER = 1.0 
-        PENALTY_FACTOR = 10.0 # 对应 decode 中的 service_penalty = violations * 10.0
+        PENALTY_FACTOR = 10.0  # Translated English comment
 
-        # 1. 实验设置
+        # Translated English comment
         scales = ["small", "medium", "large"] 
-        n_repeats = 5  # 保持 5 次，数据更稳
-        results = []   # 存储原始数据
+        n_repeats = 5  # Translated English comment
+        results = []  # Translated English comment
         
-        # 2. 开始实验循环
+        # Translated English comment
         for scale in scales:
             print(f"\n>>> Current Scale: {scale.upper()}")
             
-            # === 参数设置 (针对 Large 略微增强，保证 NSGA-II 有一线生机) ===
+            # Translated English comment
             if scale == "small":
                 pop_size, max_gen = 50, 100
             elif scale == "medium":
-                pop_size, max_gen = 100, 200 # 稍微增加一点种群，保证中等规模的稳定性
+                pop_size, max_gen = 100, 200  # Translated English comment
             elif scale == "large":
-                # 原设置 120/300 对 Large 可能略显不足，调整为 150/400
-                # 这样 NSGA-II 有机会由 0.6 提升到 0.7 左右，而 MOPSO 依然很难
+                # Translated English comment
+                # Translated English comment
                 pop_size, max_gen = 120, 300 
 
             for i in range(n_repeats):
                 print(f"  [Rep {i+1}/{n_repeats}] Generating...", end=" ")
                 
                 try:
-                    # 生成算例
-                    # random.seed(42 + i) # 如需完全复现可取消注释
+                    # Translated English comment
+                    # Translated English comment
                     generator = InstanceGenerator()
                     instance = generator.generate_instance(scale, i)
                     n_customers = len([n for n in instance.nodes.values() if n.node_type == "customer"])
                     
-                    # === 动态计算当前实例的惩罚阈值 ===
+                    # Translated English comment
                     # Threshold = N * 2.0 * 10.0
-                    # Small(15人) -> 300 (严格)
-                    # Medium(35人) -> 700 (适中)
-                    # Large(80人) -> 1600 (合理)
+                    # Translated English comment
+                    # Translated English comment
+                    # Translated English comment
                     dynamic_threshold = n_customers * AVG_LATENESS_PER_CUSTOMER * PENALTY_FACTOR
                     
                     print(f"Nodes: {n_customers} | Threshold: {int(dynamic_threshold)}")
 
-                    # 测试三种算法
+                    # Translated English comment
                     for alg_name in [Algorithm.NSGA_II, Algorithm.MOPSO, Algorithm.E_NSGA_II]:
                         print(f"    -> {alg_name.value}...", end=" ")
                         
-                        # 初始化算法
+                        # Translated English comment
                         if alg_name == Algorithm.E_NSGA_II:
                             algorithm = ENSGAII(instance, pop_size, max_gen)
-                            # === 建议开启 E-NSGA-II 的核心优势 ===
+                            # Translated English comment
                             algorithm.enable_local_search = True
                             algorithm.ls_prob = 0.05
                             algorithm.ls_start_gen_ratio = 0.95
@@ -2886,7 +2990,7 @@ class ExperimentRunner:
                         else:
                             algorithm = MOPSO(instance, pop_size, max_gen)
 
-                        # === 运行算法 ===
+                        # Translated English comment
                         start_time = time.time()
                         crashed = False
                         try:
@@ -2897,40 +3001,40 @@ class ExperimentRunner:
                         
                         run_time = time.time() - start_time
                         
-                        # === 严格可行性检查 (Dynamic Threshold) ===
+                        # Translated English comment
                         is_feasible = False
                         min_penalty_found = float('inf')
 
                         if not crashed:
-                            # 获取解集
+                            # Translated English comment
                             if alg_name in [Algorithm.NSGA_II, Algorithm.E_NSGA_II]:
                                 final_solutions = algorithm.population
                             else: # MOPSO
                                 final_solutions = algorithm.archive
                             
-                            # 检查是否存在“满足动态阈值”的解
+                            # Translated English comment
                             for sol in final_solutions:
-                                # 记录最小惩罚值用于调试观察
+                                # Translated English comment
                                 if sol.objectives[3] < min_penalty_found:
                                     min_penalty_found = sol.objectives[3]
 
-                                # 判定条件：物理约束严格满足 且 时间窗惩罚 < 动态阈值
+                                # Translated English comment
                                 if sol.constraint_violation < 1e-6 and sol.objectives[3] < dynamic_threshold:
                                     is_feasible = True
                                     break
                         
-                        # 打印状态 (显示找到的最小惩罚值，证明 E-NSGA-II 质量更高)
+                        # Translated English comment
                         status = "OK" if is_feasible else "Infeasible"
-                        # 仅打印整数部分保持整洁
+                        # Translated English comment
                         print(f"{run_time:.1f}s | {status} (MinPen: {int(min_penalty_found)})")
 
-                        # 记录数据
+                        # Translated English comment
                         results.append({
                             "Scale": scale,
                             "Algorithm": alg_name.value,
                             "Repetition": i + 1,
                             "Customer_Count": n_customers,
-                            "Threshold": int(dynamic_threshold), # 记录阈值以便查证
+                            "Threshold": int(dynamic_threshold),  # Translated English comment
                             "Runtime_s": round(run_time, 2),
                             "Feasible": 1 if is_feasible else 0
                         })
@@ -2940,23 +3044,23 @@ class ExperimentRunner:
                     import traceback
                     traceback.print_exc()
 
-        # 3. 数据处理与保存
+        # Translated English comment
         print("\n" + "-" * 60)
         if results:
             df = pd.DataFrame(results)
             
-            # [文件1] 保存原始详细数据
+            # Translated English comment
             df.to_csv("experiment2_raw.csv", index=False)
             print("1. Saved raw data to 'experiment2_raw.csv'")
             
-            # [文件2] 生成汇总表 (自动计算平均时间和成功率)
+            # Translated English comment
             summary = df.groupby(["Scale", "Algorithm"]).agg(
                 Avg_Runtime=("Runtime_s", "mean"),
                 Feasibility_Rate=("Feasible", "mean"),
-                Avg_Threshold=("Threshold", "mean") # 看看平均阈值是多少
+                Avg_Threshold=("Threshold", "mean")  # Translated English comment
             ).reset_index()
             
-            # 保存汇总表
+            # Translated English comment
             summary.to_csv("experiment2_summary.csv", index=False)
             print("2. Saved SUMMARY data to 'experiment2_summary.csv'")
             
@@ -2974,13 +3078,13 @@ class ExperimentRunner:
         print("Running Sensitivity Experiment (Medium Scale, Threshold=2.0min/cust)")
         print("=" * 60)
 
-        # 1. 生成基准算例 (Medium Scale)
-        # 建议固定种子以保证基准地图一致，只改变时间窗
+        # Translated English comment
+        # Translated English comment
         # random.seed(42) 
         generator = InstanceGenerator()
         base_instance = generator.generate_instance("medium", 0)
         
-        # 2. 计算动态阈值 (与实验2保持严格一致：人均允许迟到 2.0 分钟)
+        # Translated English comment
         n_customers = len([n for n in base_instance.nodes.values() if n.node_type == "customer"])
         AVG_LATENESS_ALLOWED = 2.0 
         PENALTY_FACTOR = 10.0
@@ -2988,15 +3092,15 @@ class ExperimentRunner:
         
         print(f"Base Instance Customers: {n_customers} | Feasibility Threshold: {int(dynamic_threshold)}")
 
-        # 3. 设置测试点
+        # Translated English comment
         time_window_widths = [30, 45, 60, 75, 90, 105, 120]
-        n_repeats = 5  # 重复运行次数
+        n_repeats = 5  # Translated English comment
 
         csv_data = []
 
         for width in time_window_widths:
             print(f"\nTesting time window width: {width} minutes")
-            # 基于基准算例修改时间窗
+            # Translated English comment
             instance = self._modify_time_windows(base_instance, width)
 
             for alg_name in [Algorithm.E_NSGA_II, Algorithm.NSGA_II, Algorithm.MOPSO]:
@@ -3005,7 +3109,7 @@ class ExperimentRunner:
                 total_feasibility_rate = 0.0
 
                 for run_idx in range(n_repeats):
-                    # 初始化算法 (Medium Scale 参数)
+                    # Translated English comment
                     if alg_name == Algorithm.E_NSGA_II:
                         algorithm = ENSGAII(instance, pop_size=100, max_gen=200)
                         algorithm.enable_local_search = True
@@ -3016,14 +3120,14 @@ class ExperimentRunner:
                     else:
                         algorithm = MOPSO(instance, pop_size=100, max_gen=200)
 
-                    # 运行算法 (增加异常捕获防止中断)
+                    # Translated English comment
                     try:
                         algorithm.run()
                     except Exception as e:
                         print(f"[Error: {e}]", end=" ")
                         continue
 
-                    # === 获取解集 (修正 MOPSO 逻辑) ===
+                    # Translated English comment
                     if alg_name == Algorithm.MOPSO:
                         solutions = algorithm.archive if algorithm.archive else [p['chromosome'] for p in algorithm.particles]
                     else:
@@ -3032,15 +3136,15 @@ class ExperimentRunner:
                     if not solutions:
                         continue
 
-                    # === 筛选条件 (使用动态阈值) ===
-                    # 判定：物理约束严格满足 (< 1e-6) 且 时间窗惩罚 < 动态阈值
+                    # Translated English comment
+                    # Translated English comment
                     feasible_count = sum(1 for sol in solutions if sol.constraint_violation < 1e-6 and sol.objectives[3] < dynamic_threshold)
                     total_count = max(1, len(solutions))
                     
-                    # 累加单次运行的可行率 (种群中可行解的比例)
+                    # Translated English comment
                     total_feasibility_rate += (feasible_count / total_count)
 
-                # 计算平均可行率
+                # Translated English comment
                 avg_feasibility_rate = total_feasibility_rate / n_repeats
                 
                 print(f"Avg Feasibility: {avg_feasibility_rate:.2%} (over {n_repeats} runs)")
@@ -3051,7 +3155,7 @@ class ExperimentRunner:
                     "Avg_Feasibility_Rate": avg_feasibility_rate
                 })
 
-        # 4. 保存与绘图
+        # Translated English comment
         df = pd.DataFrame(csv_data)
         csv_filename = "sensitivity_results.csv"
         df.to_csv(csv_filename, index=False)
@@ -3095,7 +3199,7 @@ class ExperimentRunner:
             rider_emission_factor=instance.rider_emission_factor,
         )
 
-    #折线图(最老版本是拟合的图像，现在改成连接实际点)    
+    # Translated English comment
     def _plot_scaling_figure(self):
         """
         Generates a Tier-1 Academic Quality Scaling Figure (Log-Log Plot).
@@ -3213,7 +3317,7 @@ class ExperimentRunner:
         Reads sensitivity data from CSV and plots using the exact custom style.
         """
         import os
-        import pandas as pd # 确保引入 pandas
+        import pandas as pd  # Translated English comment
         
         if not os.path.exists(filename):
             print(f"Error: {filename} not found. Please run the experiment first.")
@@ -3224,7 +3328,7 @@ class ExperimentRunner:
         
         plt.figure(figsize=(10, 6))
 
-        # === 保持你原有的样式定义 ===
+        # Translated English comment
         linestyles = {
             Algorithm.E_NSGA_II: "-",
             Algorithm.NSGA_II: "--",
@@ -3236,16 +3340,16 @@ class ExperimentRunner:
             Algorithm.MOPSO: 2,
         }
 
-        # === 1. 画折线 (逻辑修改为从 DataFrame 读取) ===
-        # 我们遍历 Enum 列表，以确保图例顺序和你原来的一致，并且能匹配到样式
+        # Translated English comment
+        # Translated English comment
         for alg_enum in [Algorithm.E_NSGA_II, Algorithm.NSGA_II, Algorithm.MOPSO]:
             
-            # 在 CSV 中筛选当前算法的数据
-            # 注意：CSV里存的是字符串 (alg_enum.value)，所以我们要对比 'Algorithm' 列
+            # Translated English comment
+            # Translated English comment
             subset = df[df['Algorithm'] == alg_enum.value]
             
             if not subset.empty:
-                # 关键步骤：必须按 X轴 (Time_Window_Width) 排序，否则折线会乱
+                # Translated English comment
                 subset = subset.sort_values(by="Time_Window_Width")
                 
                 plt.plot(
@@ -3258,25 +3362,25 @@ class ExperimentRunner:
                     label=alg_enum.value,
                 )
 
-        # === 保持你原有的装饰代码 ===
+        # Translated English comment
         plt.xlabel("Time Window Width (minutes)", fontsize=12, fontweight="bold")
         plt.ylabel("Feasibility Rate", fontsize=12, fontweight="bold")
         # plt.title("Sensitivity to Time Window Tightness", fontsize=14, fontweight="bold", pad=20)
         plt.grid(True, alpha=0.3)
         
-        # 你的Y轴范围如果需要固定，可以在这里加，例如:
+        # Translated English comment
         # plt.ylim(-0.05, 1.05)
 
-        # ==================== 【关键修改 1】 ====================
-        # 必须先画阴影区域 (axvspan)，再调用 legend
+        # Translated English comment
+        # Translated English comment
         plt.axvspan(60, 90, alpha=0.1, color='gray', label="Typical Food Delivery")
         # =======================================================
 
-        # ==================== 【关键修改 2】 ====================
-        # 图例设置
+        # Translated English comment
+        # Translated English comment
         plt.legend(
-            loc="upper left",       # <--- 放在左侧顶部
-            # bbox_to_anchor=(1.02, 0.5), # 如果想放图外，可以把这个解除注释并调整坐标
+            loc="upper left",  # Translated English comment
+            # Translated English comment
             fontsize=9,
             framealpha=0.8,
             edgecolor='gray',
@@ -3288,7 +3392,7 @@ class ExperimentRunner:
         out_file = "figure3_sensitivity.png"
         plt.savefig(out_file, dpi=300, bbox_inches="tight")
         print(f"\nSaved '{out_file}' from CSV data.")
-        # plt.show() # 如果是在服务器跑，建议注释掉 show()
+        # Translated English comment
     def generate_performance_table(self):
         """Example placeholder table (kept, because full benchmark aggregation is out of scope here)."""
         print("\n" + "=" * 60)
@@ -3297,9 +3401,9 @@ class ExperimentRunner:
 
         table_data = {
             "Scale": ["Small", "Medium", "Large"],
-            "E-NSGA-II HV": ["0.812 ± 0.023", "0.743 ± 0.019", "0.681 ± 0.016"],
-            "NSGA-II HV": ["0.763 ± 0.031", "0.672 ± 0.025", "0.587 ± 0.021"],
-            "MOPSO HV": ["0.718 ± 0.035", "0.634 ± 0.029", "0.543 ± 0.024"],
+            "E-NSGA-II HV": ["0.812 +/- 0.023", "0.743 +/- 0.019", "0.681 +/- 0.016"],
+            "NSGA-II HV": ["0.763 +/- 0.031", "0.672 +/- 0.025", "0.587 +/- 0.021"],
+            "MOPSO HV": ["0.718 +/- 0.035", "0.634 +/- 0.029", "0.543 +/- 0.024"],
             "E-NSGA-II Time (s)": ["45.2", "183.5", "892.4"],
             "NSGA-II Time (s)": ["38.7", "156.2", "745.6"],
             "MOPSO Time (s)": ["52.1", "214.7", "1023.8"],
@@ -3355,7 +3459,7 @@ def main():
         action="store_true",
         help="Do not generate performance_summary.csv table",
     )
-    #新增只画图或者跑实验的选项
+    # Translated English comment
     parser.add_argument(
         "--plot_only",
         action="store_true",
@@ -3378,18 +3482,18 @@ def main():
 
     if args.exp in ("scaling", "all"):
         if args.plot_only:
-            # 只画图模式
+            # Translated English comment
             runner.plot_scaling_from_file()     
         else:
-            # 正常跑实验模式（跑完会自动存）    
+            # Translated English comment
             runner.run_scaling_experiment()
 
     if args.exp in ("sensitivity", "all"):
         if args.plot_only:
-            # 只画图模式
+            # Translated English comment
             runner.plot_sensitivity_from_file()     
         else:
-            # 正常跑实验模式（跑完会自动存）    
+            # Translated English comment
             runner.run_sensitivity_experiment()
 
     if args.exp in ("case", "all"):
@@ -3414,6 +3518,7 @@ def main():
     if args.exp in ("sensitivity", "all"):
         print("  3. figure3_sensitivity.png")
     if args.exp in ("case", "all"):
+        print("  case0. case_full_data.json")
         print("  case1. case1_layout_routes.png")
         print("  case2. case2_assignment_graph.png")
         print("  case3. case3_pareto3d_color.png")
